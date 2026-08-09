@@ -7,6 +7,8 @@ obj/
 *.userosscache
 *.sln.docstates
 
-# Installer temp payload
+# Executables & installer temp payload
+*.exe
+empty_notes.txt
 CoreAffixSetup/Payload/Payload.zip
 CoreAffixSetup/AppPayload/
