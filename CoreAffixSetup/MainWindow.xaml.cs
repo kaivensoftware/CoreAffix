@@ -39,16 +39,15 @@ namespace CoreAffixSetup
 
         private void Browse_Click(object sender, RoutedEventArgs e)
         {
-            using var dialog = new System.Windows.Forms.FolderBrowserDialog
+            var dialog = new OpenFolderDialog
             {
-                Description = "Select Installation Folder for CoreAffix",
-                SelectedPath = _targetDirectory,
-                ShowNewFolderButton = true
+                Title = "Select Installation Folder for CoreAffix",
+                InitialDirectory = _targetDirectory
             };
 
-            if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+            if (dialog.ShowDialog(this) == true)
             {
-                _targetDirectory = dialog.SelectedPath;
+                _targetDirectory = dialog.FolderName;
                 PathTextBox.Text = _targetDirectory;
             }
         }
