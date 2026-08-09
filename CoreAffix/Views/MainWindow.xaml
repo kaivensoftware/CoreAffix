@@ -1,0 +1,488 @@
+<Window x:Class="CoreAffix.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="CoreAffix - Process Priority &amp; Affinity Manager"
+        Icon="pack://application:,,,/Resources/CoreAffix.ico"
+        Height="700" Width="1100"
+        MinHeight="600" MinWidth="900"
+        Background="{StaticResource BgDeepBrush}"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        WindowStartupLocation="CenterScreen">
+
+    <Border CornerRadius="12" Background="{StaticResource BgDeepBrush}"
+            BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1"
+            ClipToBounds="True">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="56"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Top Header -->
+            <Border Grid.Row="0" Background="{StaticResource BgSurfaceBrush}"
+                    BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,0,0,1"
+                    MouseLeftButtonDown="TitleBar_MouseDown">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="20,0,0,0">
+                        <Image Source="pack://application:,,,/Resources/CoreAffix.png" Width="28" Height="28" Margin="0,0,12,0"/>
+                        <TextBlock Text="COREAFFIX" FontSize="16" FontWeight="ExtraBold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <!-- Navigation Tabs -->
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="24,0,0,0">
+                        <RadioButton Content="{Binding Loc.TabProcesses}" Style="{StaticResource NavTabButton}"
+                                     IsChecked="{Binding IsProcessesTabSelected, Mode=OneWay}" Click="TabProcesses_Click"/>
+                        <RadioButton Content="{Binding Loc.TabProfiles}" Style="{StaticResource NavTabButton}"
+                                     IsChecked="{Binding IsProfilesTabSelected, Mode=OneWay}" Click="TabProfiles_Click"/>
+                        <RadioButton Content="{Binding Loc.TabSettings}" Style="{StaticResource NavTabButton}"
+                                     IsChecked="{Binding IsSettingsTabSelected, Mode=OneWay}" Click="TabSettings_Click"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
+                        <Button Style="{StaticResource IconButton}" Width="36" Height="36" Click="Minimize_Click" ToolTip="Minimize">
+                            <TextBlock Text="─" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"/>
+                        </Button>
+                        <Button Style="{StaticResource IconButton}" Width="36" Height="36" Click="Maximize_Click" ToolTip="Maximize/Restore">
+                            <TextBlock Text="▢" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"/>
+                        </Button>
+                        <Button Style="{StaticResource IconButton}" Width="36" Height="36" Click="Close_Click" ToolTip="Close to background">
+                            <TextBlock Text="✕" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"/>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Main Content -->
+            <Grid Grid.Row="1">
+                <!-- TAB 1: PROCESSES -->
+                <Grid Visibility="{Binding IsProcessesTabSelected, Converter={StaticResource BoolToVisibility}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="380"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Grid Grid.Column="0" Margin="20,16,10,16">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Search Bar -->
+                        <Grid Grid.Row="0" Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Border Grid.Column="0" Background="{StaticResource BgSurfaceBrush}" CornerRadius="8" Padding="12,8"
+                                    BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="🔍" FontSize="12" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <TextBox Grid.Column="1" Text="{Binding SearchFilter, UpdateSourceTrigger=PropertyChanged}"
+                                             Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextPrimaryBrush}"
+                                             CaretBrush="{StaticResource AccentBrush}" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Border>
+
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Center">
+                                <CheckBox Style="{StaticResource CoreCheckBox}" IsChecked="{Binding ShowSystemProcesses, Mode=TwoWay}"
+                                          Content="{Binding Loc.ShowSystemProcesses}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Process Table Container -->
+                        <Border Grid.Row="1" Background="{StaticResource BgSurfaceBrush}" CornerRadius="8"
+                                BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" ClipToBounds="True">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="38"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+
+                                <!-- Column Headers Row -->
+                                <Border Grid.Row="0" Background="{StaticResource BgSurfaceBrush}" BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,0,0,1" Padding="12,0">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="2*"/>
+                                            <ColumnDefinition Width="70"/>
+                                            <ColumnDefinition Width="100"/>
+                                            <ColumnDefinition Width="90"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <Button Grid.Column="0" Style="{StaticResource IconButton}" HorizontalAlignment="Left" Click="Header_Name_Click">
+                                            <TextBlock Text="{Binding Loc.ColProcess}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}"/>
+                                        </Button>
+                                        <Button Grid.Column="1" Style="{StaticResource IconButton}" HorizontalAlignment="Left" Click="Header_Pid_Click">
+                                            <TextBlock Text="{Binding Loc.ColPid}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}"/>
+                                        </Button>
+                                        <Button Grid.Column="2" Style="{StaticResource IconButton}" HorizontalAlignment="Left" Click="Header_Priority_Click">
+                                            <TextBlock Text="{Binding Loc.ColPriority}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}"/>
+                                        </Button>
+                                        <Button Grid.Column="3" Style="{StaticResource IconButton}" HorizontalAlignment="Left" Click="Header_Memory_Click">
+                                            <TextBlock Text="{Binding Loc.ColMemory}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}"/>
+                                        </Button>
+                                        <Button Grid.Column="4" Style="{StaticResource IconButton}" HorizontalAlignment="Left" Click="Header_Affinity_Click">
+                                            <TextBlock Text="{Binding Loc.ColAffinity}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}"/>
+                                        </Button>
+                                    </Grid>
+                                </Border>
+
+                                <!-- Process List Box -->
+                                <ListBox Grid.Row="1" ItemsSource="{Binding Processes}" SelectedItem="{Binding SelectedProcess, Mode=TwoWay}"
+                                         Background="Transparent" BorderThickness="0"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                    <ListBox.ItemContainerStyle>
+                                        <Style TargetType="ListBoxItem">
+                                            <Setter Property="Background" Value="Transparent"/>
+                                            <Setter Property="Margin" Value="0,1"/>
+                                            <Setter Property="Padding" Value="0"/>
+                                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="ListBoxItem">
+                                                        <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="4" Padding="12,8">
+                                                            <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center"/>
+                                                        </Border>
+                                                        <ControlTemplate.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter TargetName="bd" Property="Background" Value="#1A1D27"/>
+                                                            </Trigger>
+                                                            <Trigger Property="IsSelected" Value="True">
+                                                                <Setter TargetName="bd" Property="Background" Value="#252936"/>
+                                                                <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                                                                <Setter TargetName="bd" Property="BorderThickness" Value="2,0,0,0"/>
+                                                            </Trigger>
+                                                        </ControlTemplate.Triggers>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </Style>
+                                    </ListBox.ItemContainerStyle>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid HorizontalAlignment="Stretch">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="2*"/>
+                                                    <ColumnDefinition Width="70"/>
+                                                    <ColumnDefinition Width="100"/>
+                                                    <ColumnDefinition Width="90"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+
+                                                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <TextBlock Text="⚙" FontSize="12" Foreground="{StaticResource AccentBrush}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                </StackPanel>
+
+                                                <TextBlock Grid.Column="1" Text="{Binding Id}" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center"/>
+
+                                                <Border Grid.Column="2" CornerRadius="4" Padding="6,2" Background="#1E2230" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Priority}" FontSize="11" FontWeight="Bold" Foreground="{Binding Priority, Converter={StaticResource PriorityColorConverter}}"/>
+                                                </Border>
+
+                                                <TextBlock Grid.Column="3" Text="{Binding MemoryUsage}" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+
+                                                <TextBlock Grid.Column="4" Text="{Binding AffinityDescription}" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </Grid>
+                        </Border>
+                    </Grid>
+
+                    <!-- Details Inspector -->
+                    <Border Grid.Column="1" Background="{StaticResource BgSurfaceBrush}" Margin="10,16,20,16" CornerRadius="8"
+                            BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1" Padding="20">
+                        <Grid>
+                            <StackPanel Visibility="{Binding SelectedProcess, Converter={StaticResource NullToVisibility}, ConverterParameter=Invert}"
+                                        VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <TextBlock Text="🎯" FontSize="48" HorizontalAlignment="Center" Margin="0,0,0,12"/>
+                                <TextBlock Text="No Process Selected" FontSize="16" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
+                                <TextBlock Text="Select a process from the list to automatically modify priority, CPU affinity, and save custom profile rules."
+                                           FontSize="12" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,6,0,0" MaxWidth="280"/>
+                            </StackPanel>
+
+                            <ScrollViewer Visibility="{Binding SelectedProcess, Converter={StaticResource NullToVisibility}}" VerticalScrollBarVisibility="Auto">
+                                <StackPanel>
+                                    <Border Background="{StaticResource BgCardBrush}" CornerRadius="8" Padding="16" Margin="0,0,0,16"
+                                            BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Text="{Binding Loc.SelectedProcessHeader}" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}"/>
+                                                <TextBlock Text="{Binding SelectedProcess.Name}" FontSize="18" FontWeight="ExtraBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding SelectedProcess.Path}" FontSize="10" Foreground="{StaticResource TextMutedBrush}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                            <Border Grid.Column="1" Background="#252936" CornerRadius="6" Padding="8,4" VerticalAlignment="Top">
+                                                <TextBlock Text="{Binding SelectedProcess.Id, StringFormat=PID {0}}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentBrush}"/>
+                                            </Border>
+                                        </Grid>
+                                    </Border>
+
+                                    <!-- Priority Card -->
+                                    <TextBlock Text="{Binding Loc.ProcessPriorityHeader}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,8"/>
+                                    <Border Background="{StaticResource BgCardBrush}" CornerRadius="8" Padding="12" Margin="0,0,0,16"
+                                            BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1">
+                                        <ComboBox Style="{StaticResource StyledComboBox}" SelectedValue="{Binding SelectedPriority, Mode=TwoWay}" SelectedValuePath="Tag" Height="36">
+                                            <ComboBoxItem Content="Realtime (Highest)" Tag="Realtime"/>
+                                            <ComboBoxItem Content="High Priority" Tag="High"/>
+                                            <ComboBoxItem Content="Above Normal" Tag="AboveNormal"/>
+                                            <ComboBoxItem Content="Normal (Default)" Tag="Normal"/>
+                                            <ComboBoxItem Content="Below Normal" Tag="BelowNormal"/>
+                                            <ComboBoxItem Content="Idle (Lowest)" Tag="Idle"/>
+                                        </ComboBox>
+                                    </Border>
+
+                                    <!-- CPU Affinity Card -->
+                                    <TextBlock Text="{Binding Loc.CpuAffinityHeader}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,8"/>
+                                    <Border Background="{StaticResource BgCardBrush}" CornerRadius="8" Padding="12" Margin="0,0,0,16"
+                                            BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1">
+                                        <StackPanel>
+                                            <WrapPanel Margin="0,0,0,12">
+                                                <Button Content="All" Click="PresetAll_Click" Margin="0,0,6,6" Padding="10,4" Background="#252936" Foreground="{StaticResource TextPrimaryBrush}" BorderThickness="0" FontSize="11" FontWeight="Bold" Cursor="Hand"/>
+                                                <Button Content="F2 (First 2)" Click="PresetF2_Click" Margin="0,0,6,6" Padding="10,4" Background="#252936" Foreground="{StaticResource TextPrimaryBrush}" BorderThickness="0" FontSize="11" FontWeight="Bold" Cursor="Hand"/>
+                                                <Button Content="L2 (Last 2)" Click="PresetL2_Click" Margin="0,0,6,6" Padding="10,4" Background="#252936" Foreground="{StaticResource TextPrimaryBrush}" BorderThickness="0" FontSize="11" FontWeight="Bold" Cursor="Hand"/>
+                                                <Button Content="P-Cores" Click="PresetPCores_Click" Margin="0,0,6,6" Padding="10,4" Background="#252936" Foreground="{StaticResource TextPrimaryBrush}" BorderThickness="0" FontSize="11" FontWeight="Bold" Cursor="Hand"/>
+                                                <Button Content="E-Cores" Click="PresetECores_Click" Margin="0,0,6,6" Padding="10,4" Background="#252936" Foreground="{StaticResource TextPrimaryBrush}" BorderThickness="0" FontSize="11" FontWeight="Bold" Cursor="Hand"/>
+                                            </WrapPanel>
+
+                                            <ItemsControl ItemsSource="{Binding CoreToggles}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <UniformGrid Columns="4"/>
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <CheckBox Content="{Binding CoreName}" IsChecked="{Binding IsSelected, Mode=TwoWay}" Style="{StaticResource CoreCheckBox}" Margin="4"/>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- Delete Rule Option -->
+                                    <Border Background="{StaticResource BgCardBrush}" CornerRadius="8" Padding="12"
+                                            BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1"
+                                            Visibility="{Binding HasProfile, Converter={StaticResource BoolToVisibility}}">
+                                        <Button Content="{Binding Loc.RemoveProfile}" Click="RemoveProfile_Click" Height="34" HorizontalAlignment="Stretch"
+                                                Background="{StaticResource DangerBrush}" Foreground="White" BorderThickness="0" FontWeight="Bold" Cursor="Hand"/>
+                                    </Border>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- TAB 2: PROFILES -->
+                <Grid Visibility="{Binding IsProfilesTabSelected, Converter={StaticResource BoolToVisibility}}" Margin="24">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" Text="{Binding Loc.TabProfiles}" FontSize="20" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,16"/>
+
+                    <Border Grid.Row="1" Background="{StaticResource BgSurfaceBrush}" CornerRadius="8" Padding="16"
+                            BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1">
+                        <ListBox ItemsSource="{Binding Profiles}" Background="Transparent" BorderThickness="0"
+                                 ScrollViewer.VerticalScrollBarVisibility="Auto">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="Background" Value="Transparent"/>
+                                    <Setter Property="Margin" Value="0,0,0,8"/>
+                                    <Setter Property="Padding" Value="0"/>
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="ListBoxItem">
+                                                <Border Background="{StaticResource BgCardBrush}" CornerRadius="6" Padding="16,12"
+                                                        BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1">
+                                                    <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center"/>
+                                                </Border>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid HorizontalAlignment="Stretch">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding ProcessName}" FontSize="15" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                            <TextBlock Text="Automatic background enforcement rule" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0"/>
+                                        </StackPanel>
+
+                                        <Border Grid.Column="1" CornerRadius="4" Padding="8,4" Background="#1E2230" VerticalAlignment="Center" Margin="0,0,16,0">
+                                            <TextBlock Text="{Binding Priority}" FontSize="12" FontWeight="Bold" Foreground="{Binding Priority, Converter={StaticResource PriorityColorConverter}}"/>
+                                        </Border>
+
+                                        <TextBlock Grid.Column="2" Text="{Binding AffinityDescription}" FontSize="12" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,20,0"/>
+
+                                        <Button Grid.Column="3" Content="🗑 Delete Rule" Click="DeleteProfileItem_Click" Tag="{Binding ProcessName}" Height="32" Padding="12,0"
+                                                Background="{StaticResource DangerBrush}" Foreground="White" BorderThickness="0" FontWeight="Bold" Cursor="Hand" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Border>
+                </Grid>
+
+                <!-- TAB 3: SETTINGS -->
+                <ScrollViewer Visibility="{Binding IsSettingsTabSelected, Converter={StaticResource BoolToVisibility}}"
+                              VerticalScrollBarVisibility="Auto" Padding="28,24" HorizontalContentAlignment="Center">
+                    <Grid MaxWidth="850" HorizontalAlignment="Center" Margin="0,0,0,24">
+                        <StackPanel HorizontalAlignment="Stretch">
+
+                            <TextBlock Text="{Binding Loc.SettingsHeader}" FontSize="20" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                            <TextBlock Text="{Binding Loc.SettingsSubheader}" FontSize="12" Foreground="{StaticResource TextMutedBrush}" Margin="0,4,0,24"/>
+
+                            <!-- Language Card -->
+                            <Border Background="{StaticResource BgSurfaceBrush}" CornerRadius="8" Padding="20" Margin="0,0,0,20"
+                                    BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                                        <Border Width="3" Height="14" CornerRadius="2" Background="{StaticResource WarningBrush}"/>
+                                        <TextBlock Text="LANGUAGE &amp; REGION" FontSize="12" FontWeight="Bold"
+                                                   Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                    </StackPanel>
+
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="{Binding Loc.AppLanguageLabel}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                            <TextBlock Text="Select your preferred language interface." FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                        <ComboBox Grid.Column="1" Style="{StaticResource StyledComboBox}" Width="180" Height="34"
+                                                  ItemsSource="{Binding Loc.AvailableLanguages}"
+                                                  SelectedValuePath="Code"
+                                                  SelectedValue="{Binding SelectedLanguage, Mode=TwoWay}"
+                                                  DisplayMemberPath="DisplayName"
+                                                  VerticalAlignment="Center"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Startup Card -->
+                            <Border Background="{StaticResource BgSurfaceBrush}" CornerRadius="8" Padding="20" Margin="0,0,0,20"
+                                    BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                                        <Border Width="3" Height="14" CornerRadius="2" Background="{StaticResource AccentBrush}"/>
+                                        <TextBlock Text="{Binding Loc.GroupStartup}" FontSize="12" FontWeight="Bold"
+                                                   Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                    </StackPanel>
+
+                                    <Grid Margin="0,0,0,16">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="{Binding Loc.StartWithWindows}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                            <TextBlock Text="{Binding Loc.StartWithWindowsSub}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                        <CheckBox Grid.Column="1" Style="{StaticResource CoreCheckBox}" IsChecked="{Binding StartWithWindows, Mode=TwoWay}" VerticalAlignment="Center"/>
+                                    </Grid>
+
+                                    <Rectangle Height="1" Fill="{StaticResource BorderSubtleBrush}" Margin="0,0,0,16"/>
+
+                                    <Grid Margin="0,0,0,16">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="{Binding Loc.MinimizeOnClose}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                            <TextBlock Text="{Binding Loc.MinimizeOnCloseSub}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                        <CheckBox Grid.Column="1" Style="{StaticResource CoreCheckBox}" IsChecked="{Binding MinimizeToTray, Mode=TwoWay}" VerticalAlignment="Center"/>
+                                    </Grid>
+
+                                    <Rectangle Height="1" Fill="{StaticResource BorderSubtleBrush}" Margin="0,0,0,16"/>
+
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="Silent Mode (Background Engine)" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                            <TextBlock Text="Run completely hidden in the background watching application launches." FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                        <CheckBox Grid.Column="1" Style="{StaticResource CoreCheckBox}" IsChecked="{Binding SilentMode, Mode=TwoWay}" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Automation Card -->
+                            <Border Background="{StaticResource BgSurfaceBrush}" CornerRadius="8" Padding="20"
+                                    BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                                        <Border Width="3" Height="14" CornerRadius="2" Background="{StaticResource SuccessBrush}"/>
+                                        <TextBlock Text="{Binding Loc.GroupAutomation}" FontSize="12" FontWeight="Bold"
+                                                   Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                    </StackPanel>
+
+                                    <Grid Margin="0,0,0,16">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="{Binding Loc.AutoApplyInstantly}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                            <TextBlock Text="Instantly apply priority/affinity changes when modified in the UI." FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                        <CheckBox Grid.Column="1" Style="{StaticResource CoreCheckBox}" IsChecked="{Binding AutoSave, Mode=TwoWay}" VerticalAlignment="Center"/>
+                                    </Grid>
+
+                                    <Rectangle Height="1" Fill="{StaticResource BorderSubtleBrush}" Margin="0,0,0,16"/>
+
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="{Binding Loc.AutoSaveProfile}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                            <TextBlock Text="Automatically persist changes as permanent rules for the application." FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                        <CheckBox Grid.Column="1" Style="{StaticResource CoreCheckBox}" IsChecked="{Binding AutoSaveProfile, Mode=TwoWay}" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                        </StackPanel>
+                    </Grid>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

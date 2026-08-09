@@ -1,0 +1,12 @@
+# Build outputs
+bin/
+obj/
+*.user
+*.suo
+.vs/
+*.userosscache
+*.sln.docstates
+
+# Installer temp payload
+CoreAffixSetup/Payload/Payload.zip
+CoreAffixSetup/AppPayload/
